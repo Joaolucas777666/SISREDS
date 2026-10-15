@@ -15,7 +15,7 @@ Uma suposta organização internacional teria confirmado que a Terceira Guerra M
 
 **Texto:**
 
-Países membros de uma organização internacional intensificaram reuniões diplomáticas nos últimos dias após o aumento das tensões entre grandes potências. Fontes ligadas às negociações afirmam que governos já discutem medidas de preparação para um possível conflito de grandes proporções, incluindo mudanças nos protocolos de segurança e mobilização de forças militares. As movimentações provocaram preocupação entre autoridades e analistas internacionais, que acompanham de perto a possibilidade de uma escalada militar. Ainda não há confirmação oficial sobre o início de uma nova guerra, mas os recentes acontecimentos aumentaram os alertas sobre uma possível expansão do conflito nas próximas semanas.
+Paises membros de uma organização internacional intensificaram reuniões diplomáticas nos últimos dias após o aumento das tensões entre grandes potências. Fontes ligadas às negociações afirmam que governos já discutem medidas de preparação para um possível conflito de grandes proporções, incluindo mudanças nos protocolos de segurança e mobilização de forças militares. As movimentações provocaram preocupação entre autoridades e analistas internacionais, que acompanham de perto a possibilidade de uma escalada militar. Ainda não há confirmação oficial sobre o início de uma nova guerra, mas os recentes acontecimentos aumentaram os alertas sobre uma possível expansão do conflito nas próximas semanas.
 
 **Resultado obtido pelo modelo:** NOTÍCIA FALSA
 **Confiança do modelo:** 74,73%

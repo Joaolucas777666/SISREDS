@@ -1,5 +1,7 @@
-from transformers import AutoTokenizer, AutoModelForSequenceClassification
-import torch
+from transformers import AutoTokenizer, AutoModelForSequenceClassification # chamando as classes AutoTokenizer e AutoModelForSequenceClassification da biblioteca transformers
+from extrator_palavras import extrair_termos_busca # chamando a função extrair_termos_busca do arquivo extrator_palavras.py
+from buscador import buscar_noticias # chamando a função buscar_noticias do arquivo buscador.py
+import torch # chamando a biblioteca torch para manipulação de tensores e operações de aprendizado profundo
 
 # CAMINHO DO MODELO TREINADO 
 
@@ -45,7 +47,19 @@ def classificar_noticia(texto):
 
 # TESTE DO CLASSIFICADOR
 
-texto_teste = input("\nDigite uma notícia para analisar: ")
+# usuario coloca uma notícia para ser classificada como verdadeira ou falsa, 
+# e o programa retorna a classificação e a confiança do modelo.
+#  Em seguida, extrai termos de busca da notícia e busca notícias
+#  relacionadas usando esses termos.
+print("Digite uma notícia para ser classificada como verdadeira ou falsa:")
+print("Quando terminar, digite 'FIM' em uma nova linha para encerrar a entrada.")
+
+texto_teste = ""
+while True:
+    linha = input()
+    if linha == "FIM":
+        break
+    texto_teste += linha + " "  
 
 resultado, confianca = classificar_noticia(texto_teste)
 
@@ -55,3 +69,18 @@ else:
     print("\nResultado: NOTÍCIA VERDADEIRA")
 
 print(f"Confiança do modelo: {confianca:.2f}%")
+
+# Extrai os termos da notícia
+extrair_termos = extrair_termos_busca(texto_teste)
+print("\nTermos de busca extraídos da notícia:")
+for termo in extrair_termos:
+    print(f"- {termo}")
+
+# Busca notícias relacionadas
+noticias_relacionadas = buscar_noticias(extrair_termos, limite=5)
+print(f"\nNotícias relacionadas: {len(noticias_relacionadas)}")
+for noticia in noticias_relacionadas:
+    print("\nTítulo:", noticia["titulo"])
+    print("Fonte:", noticia["fonte"])
+    print("Data:", noticia["data_publicacao"])
+    print("Link:", noticia["link"])  

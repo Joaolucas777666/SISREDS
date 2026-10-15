@@ -66,6 +66,7 @@ def extrair_entidades(texto):
         # Remove artigos do início da entidade
         palavras = nome.split()
 
+        # Remove palavras que são stopwords do início da entidade
         while palavras and palavras[0].lower() in STOPWORDS:
             palavras.pop(0)
 
@@ -150,13 +151,15 @@ def extrair_termos_busca(texto, quantidade=10):
     )
 
     # Guarda todas as palavras presentes nas entidades
+    # set é usado para evitar duplicações
     palavras_das_entidades = set()
 
     for entidade in entidades:
-
+        # lower() para padronizar e split() para separar em palavras
         palavras_entidade = entidade.lower().split()
 
         for palavra in palavras_entidade:
+            # Adiciona a palavra ao conjunto de palavras das entidades
             palavras_das_entidades.add(palavra)
 
     # Remove palavras que já estão dentro das entidades
@@ -179,23 +182,25 @@ def extrair_termos_busca(texto, quantidade=10):
 # TESTE
 # ---------------------------------------------------------
 
-noticia_teste = """
-A campanha do senador Flávio Bolsonaro (PL-RJ) 
-aposta na reação de torcidas organizadas à 
-proibição das bets para devolver ao presidente
-Luiz Inácio Lula da Silva (PT) o desgaste 
-provocado pelas polêmicas em torno de 
-Nossa Senhora Aparecida.
-"""
+if __name__ == "__main__":  
+    
+    noticia_teste = """
+    A campanha do senador Flávio Bolsonaro (PL-RJ) 
+    aposta na reação de torcidas organizadas à 
+    proibição das bets para devolver ao presidente
+    Luiz Inácio Lula da Silva (PT) o desgaste 
+    provocado pelas polêmicas em torno de 
+    Nossa Senhora Aparecida.
+    """
 
 
-# Extrai os termos
-termos = extrair_termos_busca(noticia_teste)
+    # Extrai os termos
+    termos = extrair_termos_busca(noticia_teste)
 
 
-# Exibe o resultado
-print("Termos encontrados para busca:")
-print()
+    # Exibe o resultado
+    print("Termos encontrados para busca:")
+    print()
 
-for termo in termos:
-    print("-", termo)
+    for termo in termos:
+        print("-", termo)
