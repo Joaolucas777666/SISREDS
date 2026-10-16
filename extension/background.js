@@ -101,4 +101,84 @@ chrome.runtime.onMessage.addListener(async (mensagem,sender) => {
         console.log(">>> Resultado da análise salvo no storage!");
     }    
     
-});
+
+    // Verifica se o tipo da mensagem recebida é "noticia-selecionada".
+    if (mensagem.tipo === "noticia-selecionada") {
+
+        console.log(">>> É uma notícia selecionada! Enviando para o Flask...");
+
+        try {
+            // Envia a notícia selecionada para o Flask.
+            const resposta = await fetch(
+                "http://127.0.0.1:5000/api/analisar-noticia",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        noticia: mensagem.noticia
+                    })
+                }
+            );
+
+            // Mostra o status HTTP retornado pelo Flask.
+            console.log("Status HTTP:", resposta.status);
+
+            // Verifica se a requisição foi bem-sucedida.
+            if (!resposta.ok) {
+                const erro = await resposta.text();
+
+                console.error(
+                    "Erro ao analisar a notícia:",
+                    resposta.status,
+                    erro
+                );
+
+                return;
+            }
+
+            // Converte a resposta do Flask para JSON.
+            const dados = await resposta.json();
+
+            // Mostra os resultados da análise no console.
+            console.log(">>> NOTÍCIA ANALISADA <<<");
+            console.log("Classificação:", dados.classificacao);
+            console.log("Confiança:", dados.confianca + "%");
+            console.log("Termos de busca:", dados.termos_busca);
+            console.log(
+                "Notícias relacionadas:",
+                dados.noticias_relacionadas
+            );
+
+            // Exibe individualmente as notícias encontradas.
+            if (Array.isArray(dados.noticias_relacionadas)) {
+                dados.noticias_relacionadas.forEach((noticia, indice) => {
+                    console.log(`Notícia relacionada ${indice + 1}:`);
+                    console.log("Título:", noticia.titulo);
+                    console.log("Fonte:", noticia.fonte);
+                    console.log("Data:", noticia.data_publicacao);
+                    console.log("Link:", noticia.link);
+                });
+            }
+
+            // Salva o resultado da análise no armazenamento local.
+            await chrome.storage.local.set({
+                resultadoAnaliseNoticia: dados,
+                noticiaAnalisada: mensagem.noticia
+            });
+
+            console.log(
+                ">>> Resultado da análise da notícia salvo no storage!"
+            );
+
+        } catch (erro) {
+            // Captura erros de conexão ou processamento da resposta.
+            console.error(
+                "Erro ao comunicar com o Flask:",
+                erro
+                );
+        
+            }
+        }
+    });

@@ -1,148 +1,235 @@
-// Função para verificar o status do backend utilizando fetch
-//  e async/await que significa que a função é assíncrona e 
-// pode usar await para esperar por Promises
+// Consulta o Flask para verificar se o backend está funcionando.
 async function verificarBackend() {
+    try {
+        const resposta = await fetch("http://127.0.0.1:5000/api/status");
+        const dados = await resposta.json();
 
-     try {
-
-// Faz uma requisição para o Flask, o fetch retorna uma Promise, então usamos await para esperar a resposta
-const resposta= await fetch("http://127.0.0.1:5000/api/status");
-
-// Converte a resposta para JSON
-const dados = await resposta.json();
-
-// Mostra os dados no console
-console.log(dados);
-
-// Atualiza o conteúdo do elemento com o ID "status" com o status do backend
-// utilizando método get ElementById para selecionar o elemento e textContent para definir o texto
-document.getElementById("status").textContent =
-     "Backend " + dados.status + " Estamos de olho...👀";
-     
-     // Se houver algum erro na requisição, exibe uma mensagem de erro
-     } catch (erro) {
         document.getElementById("status").textContent =
-        "🔴 Backend não está disponível";
+            "Backend " + dados.status + " Estamos de olho...👀";
+    } catch (erro) {
+        document.getElementById("status").textContent =
+            "🔴 Backend não está disponível";
+
         console.error("Erro ao verificar o backend:", erro);
-     }
+    }
 }
 
 
-// FUNÇÃO PARA BUSCAR O RESULTADO DA ANÁLISE
-
-// Função assíncrona porque vamos esperar
-// o Chrome retornar os dados armazenados.
+// Mostra o resultado da análise da URL, se houver um salvo.
 async function mostrarResultado() {
-     // Busca no armazenamento local da extensão
-    // o dado que foi salvo pelo background.js.
-    // "resultadoAnalise" é o nome que usamos
-    // no background.js para guardar o resultado.
-    // e urlAnalisada é o nome que usamos 
-    // para guardar a url  
-    const dados = await chrome.storage.local.get(["resultadoAnalise", "urlAnalisada"]);
+    const dados = await chrome.storage.local.get([
+        "resultadoAnalise",
+        "urlAnalisada"
+    ]);
 
-     // Mostra no console tudo que foi encontrado
-     console.log(">>> RESULTADO ARMAZENADO:", dados);
+    console.log(">>> RESULTADO ARMAZENADO:", dados);
 
-     if (!dados.resultadoAnalise){
+    if (!dados.resultadoAnalise) {
+        console.log("Nenhum resultado de análise de URL encontrado.");
+        return;
+    }
 
-          console.log("Nenhum resultado de análise encontrado.");
+    const resultado = dados.resultadoAnalise;
+    const btnDetalhes = document.getElementById("btnDetalhes");
 
-          return;
-     }
+    btnDetalhes.hidden = true;
 
-     // seleciona o botão "Ver detalhes"
-     const btnDetalhes = document.getElementById("btnDetalhes");
+    // Remove os temas anteriores antes de aplicar o tema desta URL.
+    document.body.classList.remove(
+        "tema-legitima",
+        "tema-suspeita",
+        "tema-maliciosa"
+    );
 
-     // Por padrão, o botão fica escondido.
-    //  Ele só será mostrado se a página for
-    // suspeita ou maliciosa.
-    btnDetalhes.hidden = true
+    if (resultado.classificacao === "Maliciosa") {
+        document.body.classList.add("tema-maliciosa");
 
-     // Remove qualquer tema anterior. 
-     document.body.classList.remove(
-          "tema-legitimo",
-          "tema-suspeita",
-          "tema-maliciosa"
-     );
+        document.getElementById("resultado").textContent =
+            "🔴 Atenção! Foi identificada uma possível ameaça nesta página.";
+    } else if (resultado.classificacao === "Suspeita") {
+        document.body.classList.add("tema-suspeita");
 
-// Verifica se a classificação é maliciosa.
-if (dados.resultadoAnalise.classificacao === "Maliciosa") {
+        document.getElementById("resultado").textContent =
+            "🟡 Atenção! Esta página apresenta características suspeitas.";
+    } else {
+        document.body.classList.add("tema-legitima");
+    }
 
-     // deixa o tema de acordo com a classificação maliciosa
-     document.body.classList.add("tema-maliciosa");
+    // Mostra o botão de detalhes apenas para URLs suspeitas ou maliciosas.
+    if (
+        resultado.classificacao === "Maliciosa" ||
+        resultado.classificacao === "Suspeita"
+    ) {
+        btnDetalhes.hidden = false;
 
-    // Exibe o alerta para o usuário.
-    document.getElementById("resultado").textContent =
-        "🔴 Atenção! Foi identificada uma possível ameaça nesta página.";
+        btnDetalhes.addEventListener("click", () => {
+            document.getElementById("urlAnalisada").innerHTML = `
+                <strong>URL analisada:</strong>
+                <p>${dados.urlAnalisada}</p>
 
+                <strong>Classificação:</strong>
+                ${resultado.classificacao}
+                <br><br>
+
+                <strong>Resultado da análise:</strong>
+                <p>Maliciosas: ${resultado.malicious}</p>
+                <p>Suspeitas: ${resultado.suspicious}</p>
+                <p>Não detectadas: ${resultado.undetected}</p>
+                <p>Inofensivas: ${resultado.harmless}</p>
+            `;
+
+            document.getElementById("detalhes").hidden = false;
+            btnDetalhes.hidden = true;
+        });
+    }
 }
 
-// Verifica se a classificação é suspeita.
-else if (dados.resultadoAnalise.classificacao === "Suspeita") {
 
-     // deixa o tema de acordo com a classificação suspeita
-     document.body.classList.add("tema-suspeita");
+// Ativa a seleção de texto quando o usuário clica no botão.
+document
+    .getElementById("btnSelecionarNoticia")
+    .addEventListener("click", async () => {
+        try {
+            const [aba] = await chrome.tabs.query({
+                active: true,
+                lastFocusedWindow: true
+            });
 
-    // Exibe o alerta para o usuário.
-    document.getElementById("resultado").textContent =
-        "🟡 Atenção! Esta página apresenta características suspeitas.";
-}
+            if (!aba?.id) {
+                console.error("Não encontrei a aba ativa.");
+                return;
+            }
 
-// Verifica se a classificação é legítima.
-else {
+            // Apaga o resultado anterior antes de iniciar uma nova análise.
+            await chrome.storage.local.remove([
+                "resultadoAnaliseNoticia",
+                "noticiaAnalisada"
+            ]);
 
-    // deixa o tema de acordo com a classificação legítima 
-    document.body.classList.add("tema-legitima");
+            // Envia uma mensagem ao content.js para ativar a seleção.
+            await chrome.tabs.sendMessage(aba.id, {
+                tipo: "ativar-modo-selecao"
+            });
 
-}
-// Se for Maliciosa ou Suspeita, mostra o botão.
-if (
-    dados.resultadoAnalise.classificacao === "Maliciosa" ||
-    dados.resultadoAnalise.classificacao === "Suspeita"
-) {
-
-    // Seleciona o botão "Ver detalhes".
-    const btnDetalhes =
-        document.getElementById("btnDetalhes");
-
-    // Mostra o botão.
-    btnDetalhes.hidden = false;
-
-    // Quando o usuário clicar no botão...
-    btnDetalhes.addEventListener("click", () => {
-
-        // Mostra a URL analisada.
-        document.getElementById("urlAnalisada").innerHTML = `
-        <strong>URL analisada:</strong>
-        <p>${dados.urlAnalisada}</p>
-
-        <strong>Classificação:</strong>
-        ${dados.resultadoAnalise.classificacao}
-        <br><br>
-
-        <strong>Resultado da análise:</strong>
-        <p>Maliciosas: ${dados.resultadoAnalise.malicious}</p>
-        <p>Suspeitas: ${dados.resultadoAnalise.suspicious}</p>
-        <p>Não detectadas: ${dados.resultadoAnalise.undetected}</p>
-        <p>Inofensivas: ${dados.resultadoAnalise.harmless}</p>
-    `;
-            
-        // Mostra a área de detalhes.
-        document.getElementById("detalhes").hidden = false;
-
-        // Esconde o botão depois de clicar.
-        btnDetalhes.hidden = true;
+            // Fecha o popup para que o usuário possa selecionar texto na página.
+            window.close();
+        } catch (erro) {
+            console.error(
+                "Não consegui ativar a seleção. Atualize a página e tente novamente:",
+                erro
+            );
+        }
     });
+
+
+// Mostra o resultado da análise da notícia, se houver um resultado novo.
+async function mostrarResultadoNoticia() {
+    const armazenamento = await chrome.storage.local.get([
+        "resultadoAnaliseNoticia"
+    ]);
+
+    const resultado = armazenamento.resultadoAnaliseNoticia;
+
+    // Verifica primeiro se há resultado.
+    // Isso evita tentar acessar classificacao quando resultado não existe.
+    if (!resultado) {
+        console.log("Nenhum resultado de análise de notícia encontrado.");
+        return;
+    }
+
+    // Remove os temas anteriores antes de aplicar o tema da notícia.
+    document.body.classList.remove(
+        "tema-legitima",
+        "tema-suspeita",
+        "tema-maliciosa"
+    );
+
+    // Notícia falsa: aplica o tema vermelho.
+    if (resultado.classificacao === "Falsa") {
+        document.body.classList.add("tema-maliciosa");
+
+    // Notícia verdadeira: aplica o tema roxo.
+    } else if (resultado.classificacao === "Verdadeira") {
+        document.body.classList.add("tema-legitima");
+    }
+
+    // Exibe a seção de resultado no popup.
+    document.getElementById("resultadoNoticia").hidden = false;
+
+    document.getElementById("classificacaoNoticia").textContent =
+        `Classificação: ${resultado.classificacao ?? "Não informada"}`;
+
+    document.getElementById("confiancaNoticia").textContent =
+        `Confiança: ${resultado.confianca ?? "Não informada"}%`;
+
+    const lista = document.getElementById("listaNoticias");
+    lista.replaceChildren();
+
+    const noticias = Array.isArray(resultado.noticias_relacionadas)
+        ? resultado.noticias_relacionadas
+        : [];
+
+    if (noticias.length === 0) {
+        const item = document.createElement("li");
+        item.textContent = "Nenhuma notícia relacionada encontrada.";
+        lista.appendChild(item);
+
+        // Apaga o resultado depois de exibi-lo.
+        await chrome.storage.local.remove([
+            "resultadoAnaliseNoticia",
+            "noticiaAnalisada"
+        ]);
+
+        return;
+    }
+
+    // Cria um item da lista para cada notícia relacionada.
+    noticias.forEach((noticia) => {
+        const item = document.createElement("li");
+
+        const titulo = document.createElement("p");
+        titulo.textContent = noticia.titulo ?? "Notícia sem título";
+        item.appendChild(titulo);
+
+        if (noticia.fonte) {
+            const fonte = document.createElement("p");
+            fonte.textContent = `Fonte: ${noticia.fonte}`;
+            item.appendChild(fonte);
+        }
+
+        if (noticia.data_publicacao) {
+            const data = document.createElement("p");
+            data.textContent = `Data: ${noticia.data_publicacao}`;
+            item.appendChild(data);
+        }
+
+        if (noticia.link) {
+            const link = document.createElement("a");
+            link.href = noticia.link;
+            link.textContent = "Abrir notícia";
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            item.appendChild(link);
+        }
+
+        lista.appendChild(item);
+    });
+
+    // Apaga o resultado depois de exibi-lo para não reaparecer
+    // quando o popup for fechado e aberto novamente.
+    await chrome.storage.local.remove([
+        "resultadoAnaliseNoticia",
+        "noticiaAnalisada"
+    ]);
 }
 
+
+// Executa as funções em sequência quando o popup é aberto.
+// Se houver resultado de notícia, o tema dele será aplicado por último.
+async function iniciarPopup() {
+    await verificarBackend();
+    await mostrarResultado();
+    await mostrarResultadoNoticia();
 }
 
-
-
-
-
-// executa a função quando o popup é aberto
-verificarBackend();
-mostrarResultado();
-
+iniciarPopup();

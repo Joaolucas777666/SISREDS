@@ -153,6 +153,52 @@ p {
 
 
 /* =========================================================
+   BOTÃO SELECIONAR NOTÍCIA
+   ========================================================= */
+
+#btnSelecionarNoticia {
+    display: block;
+    margin: 20px auto 0 auto;
+
+    /* Tamanho do botão */
+    padding: 8px 16px;
+
+    /* Remove a borda */
+    border: none;
+
+    /* Cor do botão */
+    background: #4d04ac;
+    color: white;
+
+    /* Fonte */
+    font-family: "Orbitron", sans-serif;
+    font-weight: bold;
+
+    /* Mouse */
+    cursor: pointer;
+
+    /* Cantos arredondados */
+    border-radius: 8px;
+
+    /* Transição */
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+/* Efeito ao passar o mouse */
+#btnSelecionarNoticia:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(135deg, #a34fff, #6c32d6);
+    box-shadow: 0 0 16px rgba(174, 91, 255, 0.65);
+}
+
+#btnSelecionarNoticia:active {
+    transform: translateY(0) scale(0.98);
+}
+
+#btnSelecionarNoticia:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+}
+/* =========================================================
    BOTÃO VER DETALHES
    ========================================================= */
 
@@ -323,3 +369,55 @@ body.tema-maliciosa #resultado {
     display: none !important;
 
    }
+
+#resultadoNoticia {
+    margin-top: 18px;
+    padding: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 12px;
+    background: rgba(20, 10, 40, 0.55);
+}
+
+#resultadoNoticia h2,
+#resultadoNoticia h3 {
+    text-align: center;
+    font-size: 13px;
+}
+
+#resultadoNoticia ul {
+    padding-left: 20px;
+}
+
+#resultadoNoticia li {
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+
+#resultadoNoticia a {
+    color: #e2c4ff;
+}
+
+/* Normal: mantém o botão roxo */
+body.tema-legitima #btnSelecionarNoticia {
+    background: linear-gradient(135deg, #8b35e8, #5420b8);
+}
+
+/* Suspeita: botão amarelo */
+body.tema-suspeita #btnSelecionarNoticia {
+    background: linear-gradient(135deg, #e6a700, #b87800);
+}
+
+body.tema-suspeita #btnSelecionarNoticia:hover {
+    background: linear-gradient(135deg, #ffc526, #d89100);
+    box-shadow: 0 0 16px rgba(255, 197, 38, 0.65);
+}
+
+/* Ameaça: botão vermelho */
+body.tema-maliciosa #btnSelecionarNoticia {
+    background: linear-gradient(135deg, #df3434, #a31313);
+}
+
+body.tema-maliciosa #btnSelecionarNoticia:hover {
+    background: linear-gradient(135deg, #fa4b4b, #c51d1d);
+    box-shadow: 0 0 16px rgba(250, 75, 75, 0.65);
+}

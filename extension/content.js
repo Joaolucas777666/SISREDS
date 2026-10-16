@@ -1,9 +1,11 @@
-// ==============================
-// MÓDULO DE URL
-// ==============================
+
 
 // Mostra uma mensagem no console para indicar que o script foi carregado com sucesso
 console.log("SISREDS: content.js carregado nesta página!");
+
+// ==============================
+// MÓDULO DE URL
+// ==============================
 
 // Obtém a URL atual da página
 const urlAtual = window.location.href;
@@ -21,37 +23,52 @@ url: urlAtual
 // MÓDULO DE FAKE NEWS
 // ==============================
 
-// Procura o elemento principal da notícia
-const noticia = document.querySelector("article");
+// SELEÇÃO DE TEXTO
+// Variável para controlar se o modo de seleção de texto está ativo ou não
+let modoSelecaoAtivo = false;
 
-// Cria a variável para armazenar o texto da notícia
-let textoPagina = "";
+// Recebe mensagens do popup.js para ativar ou 
+// desativar o modo de seleção de texto
+chrome.runtime.onMessage.addListener((mensagem) => {
+    
+    // Ativa ou desativa o modo de seleção de texto
+    //  com base na mensagem recebida
+    if (mensagem.tipo === "ativar-modo-selecao") {
+        modoSelecaoAtivo = true;
+    } else if (mensagem.tipo === "desativar-modo-selecao") {
+        modoSelecaoAtivo = false;
+    }
+});
 
-// Verifica se encontrou a notícia
-if (noticia) {
+// captura o evento de seleção de texto na página
+document.addEventListener("mouseup", () => {
 
-    console.log("✅ Elemento da notícia encontrado!");
+    // Verifica se o modo de seleção de texto está ativo
+    if (!modoSelecaoAtivo) {
+        return; // Se estiver ativo, não faz nada
+    }
 
-    // Captura somente o texto dentro do elemento
-    textoPagina = noticia.innerText;
+    // Obtém o texto selecionado pelo usuário
+    const textoSelecionado = window.getSelection().toString().trim();
 
-    console.log("Texto da notícia:");
-    console.log(textoPagina);
+    // ignora se o texto selecionado for vazio
+    if (textoSelecionado.length === 0) {
+        return;
+    }
+ 
+    console.log("Texto selecionado:");
+    console.log(textoSelecionado);
 
-} else {
+    // desativa o modo de seleção de texto para evitar múltiplas requisições
+    modoSelecaoAtivo = false;
 
-    console.log("❌ Elemento <article> não encontrado.");
+    // envia o texto selecionado para o background.js
+    chrome.runtime.sendMessage({
+    tipo: "noticia-selecionada",
+    noticia: textoSelecionado
+});
 
-}
-
-// Mostra o texto capturado no console
-console.log("Texto capturado:");
-console.log(textoPagina);
-
-// Mostra o texto capturado no console
-console.log("Texto capturado:");
-console.log(textoPagina);
-
+});
 // ==============================
 // MOSTRA ALERTA
 // ==============================

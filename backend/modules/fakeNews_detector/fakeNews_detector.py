@@ -1,11 +1,16 @@
+from pathlib import Path # chamando a classe Path da biblioteca pathlib para manipulação de caminhos de arquivos e diretórios
 from transformers import AutoTokenizer, AutoModelForSequenceClassification # chamando as classes AutoTokenizer e AutoModelForSequenceClassification da biblioteca transformers
-from extrator_palavras import extrair_termos_busca # chamando a função extrair_termos_busca do arquivo extrator_palavras.py
-from buscador import buscar_noticias # chamando a função buscar_noticias do arquivo buscador.py
+from .extrator_palavras import extrair_termos_busca # chamando a função extrair_termos_busca do arquivo extrator_palavras.py
+from .buscador import buscar_noticias # chamando a função buscar_noticias do arquivo buscador.py
 import torch # chamando a biblioteca torch para manipulação de tensores e operações de aprendizado profundo
 
 # CAMINHO DO MODELO TREINADO 
 
-caminho_modelo = "modelo_treinado"
+# Obtém o caminho da pasta onde este arquivo está localizado.
+pasta_atual = Path(__file__).resolve().parent
+
+# Define o caminho da pasta que contém o modelo BERT treinado.
+caminho_modelo = pasta_atual / "modelo_treinado"
 
 # CARREGANDO TOKENIZER
 
@@ -45,42 +50,37 @@ def classificar_noticia(texto):
 
     return classe, confianca
 
-# TESTE DO CLASSIFICADOR
 
-# usuario coloca uma notícia para ser classificada como verdadeira ou falsa, 
-# e o programa retorna a classificação e a confiança do modelo.
-#  Em seguida, extrai termos de busca da notícia e busca notícias
-#  relacionadas usando esses termos.
-print("Digite uma notícia para ser classificada como verdadeira ou falsa:")
-print("Quando terminar, digite 'FIM' em uma nova linha para encerrar a entrada.")
 
-texto_teste = ""
-while True:
-    linha = input()
-    if linha == "FIM":
-        break
-    texto_teste += linha + " "  
+def analisar_noticia(texto):
+    # Verifica se o texto é válido
+    texto = texto.strip()
 
-resultado, confianca = classificar_noticia(texto_teste)
+    if not texto:
+        raise ValueError("O texto da notícia não pode estar vazio.")
 
-if resultado == 0:
-    print("\nResultado: NOTÍCIA FALSA")
-else:
-    print("\nResultado: NOTÍCIA VERDADEIRA")
+    # Classifica a notícia usando a função do BERT
+    resultado, confianca = classificar_noticia(texto)
 
-print(f"Confiança do modelo: {confianca:.2f}%")
+    # Converte o resultado numérico em texto
+    if resultado == 0:
+        classificacao = "Falsa"
+    else:
+        classificacao = "Verdadeira"
 
-# Extrai os termos da notícia
-extrair_termos = extrair_termos_busca(texto_teste)
-print("\nTermos de busca extraídos da notícia:")
-for termo in extrair_termos:
-    print(f"- {termo}")
+    # Extrai os termos da notícia
+    termos = extrair_termos_busca(texto)
 
-# Busca notícias relacionadas
-noticias_relacionadas = buscar_noticias(extrair_termos, limite=5)
-print(f"\nNotícias relacionadas: {len(noticias_relacionadas)}")
-for noticia in noticias_relacionadas:
-    print("\nTítulo:", noticia["titulo"])
-    print("Fonte:", noticia["fonte"])
-    print("Data:", noticia["data_publicacao"])
-    print("Link:", noticia["link"])  
+    # Busca notícias relacionadas aos termos extraídos
+    noticias_relacionadas = buscar_noticias(
+        termos,
+        limite=5
+    )
+
+    # Retorna os resultados para o Flask
+    return {
+        "classificacao": classificacao,
+        "confianca": round(confianca, 2),
+        "termos_busca": termos,
+        "noticias_relacionadas": noticias_relacionadas
+    }

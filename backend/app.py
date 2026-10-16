@@ -3,7 +3,7 @@
 from flask import Flask, render_template, jsonify, request 
 from flask_cors import CORS
 from modules.url_detector.url_detector import adicionar_fila
-
+from modules.fakeNews_detector.fakeNews_detector import analisar_noticia
 # criando a aplicação flask
 app = Flask(__name__)
 
@@ -40,6 +40,23 @@ def analisar_url_api():
         resultado = adicionar_fila(url)
 
         print(f"\nUrl analisada com Sucesso!: {resultado}")
+
+        return jsonify(resultado)
+
+
+# criando rota para analisar noticias
+@app.route("/api/analisar-noticia", methods=["POST"])
+def analisar_noticia_api():
+        # obtendo a noticia do corpo da requisição
+        dados = request.get_json()
+        noticia = dados["noticia"]
+
+        # imprimindo a noticia recebida no console do terminal
+        print(f"\nNotícia recebida: {noticia}")
+
+        resultado = analisar_noticia(noticia)
+
+        print(f"\nNotícia analisada com Sucesso!: {resultado}")
 
         return jsonify(resultado)
 
