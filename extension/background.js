@@ -181,4 +181,51 @@ chrome.runtime.onMessage.addListener(async (mensagem,sender) => {
         
             }
         }
+
+    if (mensagem.tipo === "imagem-selecionada") { // Trata a solicitação de OCR enviada pelo content script.
+       console.log(">>> É uma imagem selecionada! Enviando para o Flask...");
+
+        try { // Agrupa captura, envio e gravação do resultado para tratar falhas no catch.
+            if (sender.tab?.windowId == null) throw new Error("Não encontrei a aba da imagem."); // Garante que há uma aba ativa para capturar.
+
+            const capturaUrl = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { // Captura a área visível da aba autorizada pelo usuário.
+                format: "png" // Solicita a captura em PNG, formato adequado para enviar ao OCR.
+            });
+            
+            // Aguarda a captura e recebe seus dados como URL.
+            const captura = await fetch(capturaUrl); // Lê a URL de dados da captura como resposta fetch.
+            const arquivo = await captura.blob(); // Converte a captura em Blob para anexá-la ao formulário.
+            const formulario = new FormData(); // Cria um formulário multipart para enviar arquivo e coordenadas.
+            
+            formulario.append("imagem", arquivo, "captura.png"); // Anexa a captura ao campo imagem esperado pelo Flask.
+            formulario.append("x", mensagem.x); // Envia a posição horizontal do retângulo escolhido.
+            formulario.append("y", mensagem.y); // Envia a posição vertical do retângulo escolhido.
+            formulario.append("largura", mensagem.largura); // Envia a largura do retângulo da imagem.
+            formulario.append("altura", mensagem.altura); // Envia a altura do retângulo da imagem.
+            formulario.append("viewport_largura", mensagem.viewportLargura); // Envia a largura da janela para ajustar a escala do recorte.
+            formulario.append("viewport_altura", mensagem.viewportAltura); // Envia a altura da janela para ajustar a escala do recorte.
+
+            const resposta = await fetch("http://127.0.0.1:5000/api/analisar-imagem", { // Envia captura e coordenadas para a nova rota Flask.
+                method: "POST", // Usa POST para transferir arquivo e dados.
+                body: formulario // Deixa o navegador definir o multipart/form-data e seu boundary.
+            }); 
+            // Aguarda o backend processar OCR e classificar o texto.
+            
+            console.log(">>> Enviando solicitação para o Flask...");
+            const dados = await resposta.json(); // Converte a resposta JSON para um objeto JavaScript.
+
+            if (!resposta.ok) { // Verifica se o servidor aceitou e processou a solicitação.
+                throw new Error(dados.erro ?? "Não foi possível analisar a imagem."); // Encaminha o erro do backend ao tratamento abaixo.
+            }
+
+            await chrome.storage.local.set({ // Guarda o resultado para o popup exibi-lo ao ser aberto.
+                resultadoAnaliseNoticia: dados, // Mantém a estrutura usada pela exibição de resultados de notícia.
+                noticiaAnalisada: dados.texto_extraido // Guarda o texto reconhecido como conteúdo analisado.
+            }); // Espera a gravação terminar antes de concluir o handler.
+        
+        } catch (erro) { // Captura falhas de captura de tela, rede ou resposta do backend.
+            console.error("Erro ao analisar a imagem:", erro); // Registra detalhes para depuração no console da extensão.
+            await chrome.storage.local.set({ erroAnaliseImagem: erro.message }); // Salva uma mensagem que o popup pode mostrar ao usuário.
+        }
+    } // Encerra o tratamento da mensagem de imagem.
     });

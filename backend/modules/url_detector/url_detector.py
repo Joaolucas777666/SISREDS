@@ -145,7 +145,7 @@ def analisar_url(url):
     # Classificando a URL de acordo com a quantidade de mecanismos
 # que a identificaram como maliciosa.
     if estatisticas["malicious"] >= 2:
-        classificacao = "Maligna"
+        classificacao = "Maliciosa"
 
     elif estatisticas["malicious"] == 1:
         classificacao = "Suspeita"

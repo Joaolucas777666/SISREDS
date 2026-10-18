@@ -100,10 +100,11 @@ document
                 return;
             }
 
-            // Apaga o resultado anterior antes de iniciar uma nova análise.
+            // Limpa as informações da análise anterior antes de iniciar uma nova seleção.
             await chrome.storage.local.remove([
-                "resultadoAnaliseNoticia",
-                "noticiaAnalisada"
+                "resultadoAnaliseNoticia", // Remove a classificação anterior para não reaparecer com uma nova seleção.
+                "noticiaAnalisada", // Remove o texto anterior associado à classificação.
+                "erroAnaliseImagem" // Remove um erro de OCR antigo antes de começar novamente.
             ]);
 
             // Envia uma mensagem ao content.js para ativar a seleção.
@@ -162,6 +163,23 @@ async function mostrarResultadoNoticia() {
     document.getElementById("confiancaNoticia").textContent =
         `Confiança: ${resultado.confianca ?? "Não informada"}%`;
 
+    const detalhesTexto = document.getElementById("detalhesTextoExtraido"); // Obtém a área que pode exibir o texto retornado pelo OCR.
+    
+    // A resposta contém texto OCR quando a análise começou por uma imagem.
+    if (resultado.texto_extraido) { 
+        
+        // Exibe o texto de forma segura como texto simples.
+        document.getElementById("textoExtraido").textContent = resultado.texto_extraido; 
+        detalhesTexto.hidden = false; // Mostra a seção somente se houve texto OCR na resposta.
+    } 
+    // Sem OCR, oculta o campo para conservar a apresentação do fluxo de texto selecionado.
+    // Esconde a seção quando o resultado veio
+    else { 
+        //  de uma seleção de texto normal.
+        detalhesTexto.hidden = true; 
+    }
+
+    // Prepara a lista de notícias relacionadas, se houver.
     const lista = document.getElementById("listaNoticias");
     lista.replaceChildren();
 
@@ -228,6 +246,13 @@ async function mostrarResultadoNoticia() {
 // Se houver resultado de notícia, o tema dele será aplicado por último.
 async function iniciarPopup() {
     await verificarBackend();
+    const { erroAnaliseImagem } = await chrome.storage.local.get("erroAnaliseImagem"); // Busca um erro salvo durante a análise da imagem.
+    if (erroAnaliseImagem) { // Só mostra o aviso se o background salvou uma falha recente de OCR.
+        const aviso = document.getElementById("erroImagem"); // Localiza o parágrafo reservado a mensagens de erro.
+        aviso.textContent = erroAnaliseImagem; // Mostra a mensagem sem interpretá-la como HTML.
+        aviso.hidden = false; // Torna o aviso visível no popup.
+        await chrome.storage.local.remove("erroAnaliseImagem"); // Apaga o erro para não repeti-lo na próxima abertura.
+    }
     await mostrarResultado();
     await mostrarResultadoNoticia();
 }

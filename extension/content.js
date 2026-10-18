@@ -35,10 +35,19 @@ chrome.runtime.onMessage.addListener((mensagem) => {
     //  com base na mensagem recebida
     if (mensagem.tipo === "ativar-modo-selecao") {
         modoSelecaoAtivo = true;
+        mostrarInstrucaoSelecao();
     } else if (mensagem.tipo === "desativar-modo-selecao") {
         modoSelecaoAtivo = false;
     }
 });
+
+function mostrarInstrucaoSelecao() { // Exibe orientação temporária quando o usuário inicia a seleção.
+    const aviso = document.createElement("div"); // Cria um elemento HTML que servirá como aviso temporário.
+    aviso.textContent = "SISREDS: selecione um texto ou clique em uma imagem para analisar."; // Instrui o usuário sobre as duas formas de seleção.
+    aviso.style.cssText = "position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;padding:12px 18px;background:#5420b8;color:#fff;border-radius:10px;font:14px Arial,sans-serif;box-shadow:0 4px 16px #0006"; // Posiciona e estiliza o aviso acima do conteúdo da página.
+    document.body.appendChild(aviso); // Exibe o aviso na página atual.
+    setTimeout(() => aviso.remove(), 5000); // Remove o aviso automaticamente após cinco segundos.
+}
 
 // captura o evento de seleção de texto na página
 document.addEventListener("mouseup", () => {
@@ -67,8 +76,38 @@ document.addEventListener("mouseup", () => {
     tipo: "noticia-selecionada",
     noticia: textoSelecionado
 });
-
 });
+
+// O listener seguinte permite selecionar uma imagem enquanto o modo de seleção está ativo.
+document.addEventListener("click", (evento) => { // Escuta cliques na página antes que outros elementos os processem.
+    if (!modoSelecaoAtivo) return; // Ignora cliques normais quando o usuário não ativou a seleção do SISREDS.
+
+    const imagem = evento.target.closest("img"); // Procura o elemento <img> clicado ou o <img> que contém o alvo.
+    if (!imagem) return; // Mantém o comportamento normal se o clique não foi em uma imagem.
+
+    const retangulo = imagem.getBoundingClientRect(); // Obtém posição e tamanho da imagem na janela visível.
+    const esquerda = Math.max(0, retangulo.left); // Limita a borda esquerda ao início da janela.
+    const topo = Math.max(0, retangulo.top); // Limita a borda superior ao início da janela.
+    const direita = Math.min(window.innerWidth, retangulo.right); // Limita a borda direita à largura visível.
+    const base = Math.min(window.innerHeight, retangulo.bottom); // Limita a borda inferior à altura visível.
+
+    if (direita <= esquerda || base <= topo) return; // Ignora imagens totalmente fora da janela ou com área vazia.
+
+    evento.preventDefault(); // Evita abrir o link da imagem ou executar sua ação padrão durante a seleção.
+    evento.stopPropagation(); // Evita que outros listeners da página reajam ao clique de seleção.
+    modoSelecaoAtivo = false; // Desativa o modo para não analisar outra imagem acidentalmente.
+
+    chrome.runtime.sendMessage({ // Encaminha os dados ao service worker da extensão.
+        tipo: "imagem-selecionada", // Identifica ao background que esta mensagem contém uma seleção de imagem.
+        x: esquerda, // Envia a coordenada horizontal inicial do recorte.
+        y: topo, // Envia a coordenada vertical inicial do recorte.
+        largura: direita - esquerda, // Envia a largura visível do recorte.
+        altura: base - topo, // Envia a altura visível do recorte.
+        viewportLargura: window.innerWidth, // Envia a largura da janela para converter as coordenadas depois.
+        viewportAltura: window.innerHeight // Envia a altura da janela para converter as coordenadas depois.
+    }); // Finaliza o envio da seleção.
+}, true); // Usa captura do evento para detectar a imagem antes dos handlers normais da página.
+
 // ==============================
 // MOSTRA ALERTA
 // ==============================

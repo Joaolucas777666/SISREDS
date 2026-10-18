@@ -24,12 +24,25 @@
         <p id="urlAnalisada"></p>
      </div>
      
-     <button id="btnSelecionarNoticia">Analisar Notícia</button>
+     <!-- Este botão inicia o modo existente de seleção de notícia, agora também compatível com imagem. -->
+     <button id="btnSelecionarNoticia">Analisar Notícia ou Imagem</button>
+     <!-- Este parágrafo fica oculto até o background salvar uma falha no OCR da imagem. -->
+     <p id="erroImagem" hidden></p>
 
      <section id="resultadoNoticia" hidden>
         <h2>Resultado da Análise da Notícia</h2>
         <p id="classificacaoNoticia"></p>
         <p id="confiancaNoticia"></p>
+        
+        <!-- Este bloco recolhível mostra o texto que o OCR enviou ao detector. -->
+        <details id="detalhesTextoExtraido" hidden>
+            
+            <!-- O summary é o título clicável que abre ou fecha os detalhes do OCR. -->
+            <summary>Texto extraído da imagem</summary>
+            
+            <!-- O popup.js preenche este parágrafo com o texto devolvido pelo backend. -->
+            <p id="textoExtraido"></p>
+        </details>
         
         <h3> Notícias Relacionadas </h3>
         <ul id="listaNoticias"></ul>
