@@ -1,9 +1,20 @@
+﻿# Ambiente virtual e cache do Python
 venv/
 __pycache__/
 *.pyc
+
+# Segredos — nunca versionar
 .env
 .env.*
 !.env.example
+
+# Logs
 *.log
+
+# Modelo treinado (arquivos grandes)
 backend/modules/fakeNews_detector/modelo_treinado/
 backend/modules/fakeNews_detector/modelo_treinado_BACKUP/
+
+# Datasets (grandes — baixar da fonte; ver README)
+backend/modules/fakeNews_detector/datasets/*.csv
+backend/modules/fakeNews_detector/datasets/Fake.br-Corpus/
